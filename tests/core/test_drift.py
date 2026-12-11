@@ -10,8 +10,8 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 
 import httpx2
+import httpx2_respx
 import pytest
-import respx
 
 from src.core import drift
 from src.core.drift import (
@@ -276,7 +276,7 @@ class TestLagging:
 @pytest.fixture
 def github():
     """GitHub's REST API for this repo; each test routes what it asks."""
-    with respx.mock(base_url=GITHUB_API, assert_all_called=False) as mock:
+    with httpx2_respx.mock(base_url=GITHUB_API, assert_all_called=False) as mock:
         yield mock
 
 

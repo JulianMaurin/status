@@ -12,8 +12,8 @@ import logging
 import time
 
 import httpx2
+import httpx2_respx
 import pytest
-import respx
 
 from src.core import heartbeat
 from src.core.heartbeat import (
@@ -48,7 +48,7 @@ def _restore_httpx_filters():
 @pytest.fixture
 def pings():
     """healthchecks.io: every ping answered ``OK``, until a test says not."""
-    with respx.mock(base_url=PING_BASE_URL, assert_all_called=False) as mock:
+    with httpx2_respx.mock(base_url=PING_BASE_URL, assert_all_called=False) as mock:
         mock.post(url__regex=r".*").respond(200, text="OK")
         yield mock
 
@@ -114,7 +114,7 @@ def api_clock(monkeypatch) -> ApiClock:
 @pytest.fixture
 def api(api_clock):
     """The production API's ``/ready``: ready, until a test says not."""
-    with respx.mock(assert_all_called=False) as mock:
+    with httpx2_respx.mock(assert_all_called=False) as mock:
         mock.get(API_READY_URL, name="ready").respond(200, json=READY)
         yield mock
 

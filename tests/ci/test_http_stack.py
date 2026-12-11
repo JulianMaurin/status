@@ -5,11 +5,6 @@ An ``except httpx.TransportError`` around an SDK call stops matching, and
 nothing fails to say so: an unreachable notifier escapes as a crash instead of
 ``NotifierUnavailable``. So the service moved whole, and these checks keep the
 split from coming back.
-
-The suite cannot see the split by itself. ``tests/conftest.py`` aliases
-``httpx`` to httpx2 for respx, process-wide, so a stray ``import httpx`` in
-``src/`` resolves to httpx2 under test and to real httpx in production. Hence
-an AST walk, and a fresh interpreter without the alias.
 """
 
 import ast
@@ -69,7 +64,7 @@ print(json.dumps(sorted(m for m in sys.modules if m.split(".")[0] in {"httpx", "
 def test_the_service_loads_no_httpx_at_run_time():
     """Transitively too: a dependency importing httpx would split the stack again.
 
-    A fresh interpreter, so this suite's alias is not in it.
+    A fresh interpreter, so it counts only what ``src/`` loads.
     """
     result = subprocess.run(
         [sys.executable, "-c", _PROBE],

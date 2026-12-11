@@ -9,8 +9,8 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 
 import httpx2
+import httpx2_respx
 import pytest
-import respx
 from notifier_client import MalformedResponse, NotifierClient, RetryConfig
 from notifier_client.types import DispatchOut
 
@@ -95,7 +95,7 @@ def alerter(client) -> Alerter:
 
 @pytest.fixture
 def notifier():
-    with respx.mock(base_url=BASE, assert_all_called=False) as mock:
+    with httpx2_respx.mock(base_url=BASE, assert_all_called=False) as mock:
         yield mock
 
 

@@ -17,31 +17,19 @@ from datetime import datetime
 from pathlib import Path
 
 import httpx2
+import httpx2_respx
+import pytest
+from httpx2 import ASGITransport, AsyncClient
+from notifier_client import NotifierClient, RetryConfig
+from sqlalchemy import event, text
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from ulid import ULID
 
-# respx mocks httpx only; notifier-client (since 0.4.0) and the service send through
-# httpx2 (#125). The alias makes respx's `import httpx` resolve to httpx2, so its
-# mocks are httpx2 objects end to end. Tests only: production never calls it,
-# and tests/ci/test_http_stack.py checks the service without it. It has to run
-# before anything imports httpx, hence the imports below it, and why pyproject's
-# addopts disables respx's entry-point plugin and this file loads it instead.
-# A late call raises rather than splitting the stack.
-httpx2.alias_httpx()
-
-import pytest  # noqa: E402
-import respx  # noqa: E402
-from httpx2 import ASGITransport, AsyncClient  # noqa: E402
-from notifier_client import NotifierClient, RetryConfig  # noqa: E402
-from sqlalchemy import event, text  # noqa: E402
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine  # noqa: E402
-from ulid import ULID  # noqa: E402
-
-from src.api.deps import get_db_session  # noqa: E402
-from src.core import schema_state  # noqa: E402
-from src.core.alerting import NOTIFIER_URLS, Alerter  # noqa: E402
-from src.core.logging import AUDIT_SOCKET_ENV  # noqa: E402
-from src.core.models import ApiKey, Base, Tenant  # noqa: E402
-
-pytest_plugins = ["respx.plugin"]
+from src.api.deps import get_db_session
+from src.core import schema_state
+from src.core.alerting import NOTIFIER_URLS, Alerter
+from src.core.logging import AUDIT_SOCKET_ENV
+from src.core.models import ApiKey, Base, Tenant
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 if not TEST_DATABASE_URL:
@@ -361,12 +349,12 @@ UNUSABLE = {
 class FakeNotifier:
     """notifier as the routes see it: respx routes plus what they received."""
 
-    mock: respx.MockRouter
-    health: respx.Route
-    channels: respx.Route
-    preview: respx.Route
-    dispatch: respx.Route
-    redeliver: respx.Route
+    mock: httpx2_respx.MockRouter
+    health: httpx2_respx.Route
+    channels: httpx2_respx.Route
+    preview: httpx2_respx.Route
+    dispatch: httpx2_respx.Route
+    redeliver: httpx2_respx.Route
 
     def dispatched(self) -> list[dict]:
         """The JSON bodies POSTed to /dispatch, in order."""
@@ -464,7 +452,7 @@ def _echo_redelivery(request: httpx2.Request, status: str = "succeeded") -> http
 @pytest.fixture
 def notifier() -> Iterator[FakeNotifier]:
     """A development notifier that accepts everything, until a test says not."""
-    with respx.mock(base_url=NOTIFIER_URLS["development"], assert_all_called=False) as mock:
+    with httpx2_respx.mock(base_url=NOTIFIER_URLS["development"], assert_all_called=False) as mock:
         yield FakeNotifier(
             mock=mock,
             health=mock.get("/health").respond(json={"status": "ok", "environment": "development"}),

@@ -43,21 +43,19 @@ notifier-client = { git = "https://github.com/CannObserv/notifier.git", subdirec
 
 [dependency-groups]
 dev = [
+    "httpx2-respx>=1.2.1,<2",
     "packaging>=26.3,<27",
     "pre-commit>=4.6.2,<5",
     "pytest>=9.1.1,<10",
     "pytest-asyncio>=1.4.0,<2",
     "pytest-cov>=7.1.0,<8",
     "pyyaml>=6.0,<7",
-    "respx>=0.23.1,<0.24",
     "ruff>=0.16.5,<0.18",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# -p no:respx: respx's entry-point plugin imports httpx before tests/conftest.py
-# can alias it to httpx2 (#125); the conftest loads the plugin itself, after.
-addopts = "-v --tb=short -m 'not integration' -p no:respx --cov=src --cov-report=term-missing"
+addopts = "-v --tb=short -m 'not integration' --cov=src --cov-report=term-missing"
 asyncio_mode = "auto"
 # One basetemp on disk, and only a failed run's (#68; maintaining-host-disk repo-knobs.md).
 tmp_path_retention_count = 1
