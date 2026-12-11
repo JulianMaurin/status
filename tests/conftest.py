@@ -25,7 +25,6 @@ import httpx2
 # before anything imports httpx, hence the imports below it, and why pyproject's
 # addopts disables respx's entry-point plugin and this file loads it instead.
 # A late call raises rather than splitting the stack.
-httpx2.alias_httpx()
 
 import pytest  # noqa: E402
 import respx  # noqa: E402
